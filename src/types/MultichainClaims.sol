@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.27;
 
-import { BatchClaimComponent, SplitBatchClaimComponent } from "./Components.sol";
+import { SplitComponent } from "./Components.sol";
 
 struct MultichainClaim {
     bytes allocatorSignature; // Authorization from the allocator.
@@ -9,10 +9,11 @@ struct MultichainClaim {
     address sponsor; // The account to source the tokens from.
     uint256 nonce; // A parameter to enforce replay protection, scoped to allocator.
     uint256 expires; // The time at which the claim expires.
-    uint256 chainIndex;
-    bytes32[] otherChains;
-    BatchClaimComponent[] claims; // IDs and amounts.
+    bytes32[] additionalChains; // The allocation hashes from additional chains.
+    uint256 id; // The token ID of the ERC6909 token to allocate.
+    uint256 allocatedAmount; // The original allocated amount of ERC6909 tokens.
     address claimant; // The claim recipient; specified by the arbiter.
+    uint256 amount; // The claimed token amount; specified by the arbiter.
 }
 
 struct QualifiedMultichainClaim {
@@ -23,10 +24,11 @@ struct QualifiedMultichainClaim {
     uint256 expires; // The time at which the claim expires.
     bytes32 qualificationTypehash; // Typehash of the qualification payload.
     bytes qualificationPayload; // Data used to derive qualification hash.
-    uint256 chainIndex;
-    bytes32[] otherChains;
-    BatchClaimComponent[] claims; // IDs and amounts.
+    bytes32[] additionalChains; // The allocation hashes from additional chains.
+    uint256 id; // The token ID of the ERC6909 token to allocate.
+    uint256 allocatedAmount; // The original allocated amount of ERC6909 tokens.
     address claimant; // The claim recipient; specified by the arbiter.
+    uint256 amount; // The claimed token amount; specified by the arbiter.
 }
 
 struct MultichainClaimWithWitness {
@@ -37,10 +39,11 @@ struct MultichainClaimWithWitness {
     uint256 expires; // The time at which the claim expires.
     bytes32 witness; // Hash of the witness data.
     string witnessTypestring; // Witness typestring appended to existing typestring.
-    uint256 chainIndex;
-    bytes32[] otherChains;
-    BatchClaimComponent[] claims; // IDs and amounts.
+    bytes32[] additionalChains; // The allocation hashes from additional chains.
+    uint256 id; // The token ID of the ERC6909 token to allocate.
+    uint256 allocatedAmount; // The original allocated amount of ERC6909 tokens.
     address claimant; // The claim recipient; specified by the arbiter.
+    uint256 amount; // The claimed token amount; specified by the arbiter.
 }
 
 struct QualifiedMultichainClaimWithWitness {
@@ -53,10 +56,11 @@ struct QualifiedMultichainClaimWithWitness {
     string witnessTypestring; // Witness typestring appended to existing typestring.
     bytes32 qualificationTypehash; // Typehash of the qualification payload.
     bytes qualificationPayload; // Data used to derive qualification hash.
-    uint256 chainIndex;
-    bytes32[] otherChains;
-    BatchClaimComponent[] claims; // IDs and amounts.
+    bytes32[] additionalChains; // The allocation hashes from additional chains.
+    uint256 id; // The token ID of the ERC6909 token to allocate.
+    uint256 allocatedAmount; // The original allocated amount of ERC6909 tokens.
     address claimant; // The claim recipient; specified by the arbiter.
+    uint256 amount; // The claimed token amount; specified by the arbiter.
 }
 
 struct SplitMultichainClaim {
@@ -65,9 +69,10 @@ struct SplitMultichainClaim {
     address sponsor; // The account to source the tokens from.
     uint256 nonce; // A parameter to enforce replay protection, scoped to allocator.
     uint256 expires; // The time at which the claim expires.
-    uint256 chainIndex;
-    bytes32[] otherChains;
-    SplitBatchClaimComponent[] claims; // The claim token IDs, recipients and amounts.
+    bytes32[] additionalChains; // The allocation hashes from additional chains.
+    uint256 id; // The token ID of the ERC6909 token to allocate.
+    uint256 allocatedAmount; // The original allocated amount of ERC6909 tokens.
+    SplitComponent[] claimants; // The claim recipients and amounts; specified by the arbiter.
 }
 
 struct SplitMultichainClaimWithWitness {
@@ -78,9 +83,10 @@ struct SplitMultichainClaimWithWitness {
     uint256 expires; // The time at which the claim expires.
     bytes32 witness; // Hash of the witness data.
     string witnessTypestring; // Witness typestring appended to existing typestring.
-    uint256 chainIndex;
-    bytes32[] otherChains;
-    SplitBatchClaimComponent[] claims; // The claim token IDs, recipients and amounts.
+    bytes32[] additionalChains; // The allocation hashes from additional chains.
+    uint256 id; // The token ID of the ERC6909 token to allocate.
+    uint256 allocatedAmount; // The original allocated amount of ERC6909 tokens.
+    SplitComponent[] claimants; // The claim recipients and amounts; specified by the arbiter.
 }
 
 struct QualifiedSplitMultichainClaim {
@@ -91,9 +97,10 @@ struct QualifiedSplitMultichainClaim {
     uint256 expires; // The time at which the claim expires.
     bytes32 qualificationTypehash; // Typehash of the qualification payload.
     bytes qualificationPayload; // Data used to derive qualification hash.
-    uint256 chainIndex;
-    bytes32[] otherChains;
-    SplitBatchClaimComponent[] claims; // The claim token IDs, recipients and amounts.
+    bytes32[] additionalChains; // The allocation hashes from additional chains.
+    uint256 id; // The token ID of the ERC6909 token to allocate.
+    uint256 allocatedAmount; // The original allocated amount of ERC6909 tokens.
+    SplitComponent[] claimants; // The claim recipients and amounts; specified by the arbiter.
 }
 
 struct QualifiedSplitMultichainClaimWithWitness {
@@ -106,9 +113,10 @@ struct QualifiedSplitMultichainClaimWithWitness {
     string witnessTypestring; // Witness typestring appended to existing typestring.
     bytes32 qualificationTypehash; // Typehash of the qualification payload.
     bytes qualificationPayload; // Data used to derive qualification hash.
-    uint256 chainIndex;
-    bytes32[] otherChains;
-    SplitBatchClaimComponent[] claims; // The claim token IDs, recipients and amounts.
+    bytes32[] additionalChains; // The allocation hashes from additional chains.
+    uint256 id; // The token ID of the ERC6909 token to allocate.
+    uint256 allocatedAmount; // The original allocated amount of ERC6909 tokens.
+    SplitComponent[] claimants; // The claim recipients and amounts; specified by the arbiter.
 }
 
 struct ExogenousMultichainClaim {
@@ -117,11 +125,13 @@ struct ExogenousMultichainClaim {
     address sponsor; // The account to source the tokens from.
     uint256 nonce; // A parameter to enforce replay protection, scoped to allocator.
     uint256 expires; // The time at which the claim expires.
-    uint256 chainIndex;
-    bytes32[] otherChains;
-    uint256 notarizedChainId;
-    BatchClaimComponent[] claims; // IDs and amounts.
+    bytes32[] additionalChains; // The allocation hashes from additional chains.
+    uint256 chainIndex; // The index after which to insert the current allocation hash.
+    uint256 notarizedChainId; // The chain id used to sign the multichain claim.
+    uint256 id; // The token ID of the ERC6909 token to allocate.
+    uint256 allocatedAmount; // The original allocated amount of ERC6909 tokens.
     address claimant; // The claim recipient; specified by the arbiter.
+    uint256 amount; // The claimed token amount; specified by the arbiter.
 }
 
 struct ExogenousQualifiedMultichainClaim {
@@ -132,11 +142,13 @@ struct ExogenousQualifiedMultichainClaim {
     uint256 expires; // The time at which the claim expires.
     bytes32 qualificationTypehash; // Typehash of the qualification payload.
     bytes qualificationPayload; // Data used to derive qualification hash.
-    uint256 chainIndex;
-    bytes32[] otherChains;
-    uint256 notarizedChainId;
-    BatchClaimComponent[] claims; // IDs and amounts.
+    bytes32[] additionalChains; // The allocation hashes from additional chains.
+    uint256 chainIndex; // The index after which to insert the current allocation hash.
+    uint256 notarizedChainId; // The chain id used to sign the multichain claim.
+    uint256 id; // The token ID of the ERC6909 token to allocate.
+    uint256 allocatedAmount; // The original allocated amount of ERC6909 tokens.
     address claimant; // The claim recipient; specified by the arbiter.
+    uint256 amount; // The claimed token amount; specified by the arbiter.
 }
 
 struct ExogenousMultichainClaimWithWitness {
@@ -147,11 +159,13 @@ struct ExogenousMultichainClaimWithWitness {
     uint256 expires; // The time at which the claim expires.
     bytes32 witness; // Hash of the witness data.
     string witnessTypestring; // Witness typestring appended to existing typestring.
-    uint256 chainIndex;
-    bytes32[] otherChains;
-    uint256 notarizedChainId;
-    BatchClaimComponent[] claims; // IDs and amounts.
+    bytes32[] additionalChains; // The allocation hashes from additional chains.
+    uint256 chainIndex; // The index after which to insert the current allocation hash.
+    uint256 notarizedChainId; // The chain id used to sign the multichain claim.
+    uint256 id; // The token ID of the ERC6909 token to allocate.
+    uint256 allocatedAmount; // The original allocated amount of ERC6909 tokens.
     address claimant; // The claim recipient; specified by the arbiter.
+    uint256 amount; // The claimed token amount; specified by the arbiter.
 }
 
 struct ExogenousQualifiedMultichainClaimWithWitness {
@@ -164,11 +178,13 @@ struct ExogenousQualifiedMultichainClaimWithWitness {
     string witnessTypestring; // Witness typestring appended to existing typestring.
     bytes32 qualificationTypehash; // Typehash of the qualification payload.
     bytes qualificationPayload; // Data used to derive qualification hash.
-    uint256 chainIndex;
-    bytes32[] otherChains;
-    uint256 notarizedChainId;
-    BatchClaimComponent[] claims; // IDs and amounts.
+    bytes32[] additionalChains; // The allocation hashes from additional chains.
+    uint256 chainIndex; // The index after which to insert the current allocation hash.
+    uint256 notarizedChainId; // The chain id used to sign the multichain claim.
+    uint256 id; // The token ID of the ERC6909 token to allocate.
+    uint256 allocatedAmount; // The original allocated amount of ERC6909 tokens.
     address claimant; // The claim recipient; specified by the arbiter.
+    uint256 amount; // The claimed token amount; specified by the arbiter.
 }
 
 struct ExogenousSplitMultichainClaim {
@@ -177,10 +193,12 @@ struct ExogenousSplitMultichainClaim {
     address sponsor; // The account to source the tokens from.
     uint256 nonce; // A parameter to enforce replay protection, scoped to allocator.
     uint256 expires; // The time at which the claim expires.
-    uint256 chainIndex;
-    bytes32[] otherChains;
-    uint256 notarizedChainId;
-    SplitBatchClaimComponent[] claims; // The claim token IDs, recipients and amounts.
+    bytes32[] additionalChains; // The allocation hashes from additional chains.
+    uint256 chainIndex; // The index after which to insert the current allocation hash.
+    uint256 notarizedChainId; // The chain id used to sign the multichain claim.
+    uint256 id; // The token ID of the ERC6909 token to allocate.
+    uint256 allocatedAmount; // The original allocated amount of ERC6909 tokens.
+    SplitComponent[] claimants; // The claim recipients and amounts; specified by the arbiter.
 }
 
 struct ExogenousSplitMultichainClaimWithWitness {
@@ -191,10 +209,12 @@ struct ExogenousSplitMultichainClaimWithWitness {
     uint256 expires; // The time at which the claim expires.
     bytes32 witness; // Hash of the witness data.
     string witnessTypestring; // Witness typestring appended to existing typestring.
-    uint256 chainIndex;
-    bytes32[] otherChains;
-    uint256 notarizedChainId;
-    SplitBatchClaimComponent[] claims; // The claim token IDs, recipients and amounts.
+    bytes32[] additionalChains; // The allocation hashes from additional chains.
+    uint256 chainIndex; // The index after which to insert the current allocation hash.
+    uint256 notarizedChainId; // The chain id used to sign the multichain claim.
+    uint256 id; // The token ID of the ERC6909 token to allocate.
+    uint256 allocatedAmount; // The original allocated amount of ERC6909 tokens.
+    SplitComponent[] claimants; // The claim recipients and amounts; specified by the arbiter.
 }
 
 struct ExogenousQualifiedSplitMultichainClaim {
@@ -205,10 +225,12 @@ struct ExogenousQualifiedSplitMultichainClaim {
     uint256 expires; // The time at which the claim expires.
     bytes32 qualificationTypehash; // Typehash of the qualification payload.
     bytes qualificationPayload; // Data used to derive qualification hash.
-    uint256 chainIndex;
-    bytes32[] otherChains;
-    uint256 notarizedChainId;
-    SplitBatchClaimComponent[] claims; // The claim token IDs, recipients and amounts.
+    bytes32[] additionalChains; // The allocation hashes from additional chains.
+    uint256 chainIndex; // The index after which to insert the current allocation hash.
+    uint256 notarizedChainId; // The chain id used to sign the multichain claim.
+    uint256 id; // The token ID of the ERC6909 token to allocate.
+    uint256 allocatedAmount; // The original allocated amount of ERC6909 tokens.
+    SplitComponent[] claimants; // The claim recipients and amounts; specified by the arbiter.
 }
 
 struct ExogenousQualifiedSplitMultichainClaimWithWitness {
@@ -221,8 +243,10 @@ struct ExogenousQualifiedSplitMultichainClaimWithWitness {
     string witnessTypestring; // Witness typestring appended to existing typestring.
     bytes32 qualificationTypehash; // Typehash of the qualification payload.
     bytes qualificationPayload; // Data used to derive qualification hash.
-    uint256 chainIndex;
-    bytes32[] otherChains;
-    uint256 notarizedChainId;
-    SplitBatchClaimComponent[] claims; // The claim token IDs, recipients and amounts.
+    bytes32[] additionalChains; // The allocation hashes from additional chains.
+    uint256 chainIndex; // The index after which to insert the current allocation hash.
+    uint256 notarizedChainId; // The chain id used to sign the multichain claim.
+    uint256 id; // The token ID of the ERC6909 token to allocate.
+    uint256 allocatedAmount; // The original allocated amount of ERC6909 tokens.
+    SplitComponent[] claimants; // The claim recipients and amounts; specified by the arbiter.
 }
