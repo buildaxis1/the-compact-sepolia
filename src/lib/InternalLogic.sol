@@ -84,126 +84,12 @@ contract InternalLogic is Tstorish {
         _PERMIT2_INITIALLY_DEPLOYED = _checkPermit2Deployment();
     }
 
-    function _emitClaim(address sponsor, bytes32 messageHash, address allocator) internal {
-        assembly ("memory-safe") {
-            mstore(0, messageHash)
-            log4(0, 0x20, _CLAIM_EVENT_SIGNATURE, shr(0x60, shl(0x60, sponsor)), shr(0x60, shl(0x60, allocator)), caller())
-        }
-    }
-
-    function _notExpiredAndSignedByAllocator(bytes32 messageHash, address allocator, BasicTransfer calldata transferPayload) internal {
-        transferPayload.expires.later();
-
-        messageHash.signedBy(allocator, transferPayload.allocatorSignature, _INITIAL_DOMAIN_SEPARATOR.toLatest(_INITIAL_CHAIN_ID));
-
-        _emitClaim(msg.sender, messageHash, allocator);
-    }
-
     function _setReentrancyGuard() internal {
         _setTstorish(_REENTRANCY_GUARD_SLOT, 1);
     }
 
     function _clearReentrancyGuard() internal {
         _clearTstorish(_REENTRANCY_GUARD_SLOT);
-    }
-
-    function _register(address sponsor, bytes32 claimHash, bytes32 typehash, uint256 duration) internal {
-        assembly ("memory-safe") {
-            let m := mload(0x40)
-            mstore(add(m, 0x14), sponsor)
-            mstore(m, _ACTIVE_REGISTRATIONS_SCOPE)
-            mstore(add(m, 0x34), claimHash)
-            mstore(add(m, 0x54), typehash)
-            let cutoffSlot := keccak256(add(m, 0x1c), 0x58)
-
-            let expires := add(timestamp(), duration)
-            if or(lt(expires, sload(cutoffSlot)), gt(duration, 0x278d00)) {
-                // revert InvalidRegistrationDuration(uint256 duration)
-                mstore(0, 0x1f9a96f4)
-                mstore(0x20, duration)
-                revert(0x1c, 0x24)
-            }
-
-            sstore(cutoffSlot, expires)
-            mstore(add(m, 0x74), expires)
-            log2(add(m, 0x34), 0x60, _COMPACT_REGISTERED_SIGNATURE, shr(0x60, shl(0x60, sponsor)))
-        }
-    }
-
-    function _registerWithDefaults(bytes32 claimHash, bytes32 typehash) internal {
-        _register(msg.sender, claimHash, typehash, uint256(0x258).asStubborn());
-    }
-
-    function _registerBatch(bytes32[2][] calldata claimHashesAndTypehashes, uint256 duration) internal returns (bool) {
-        unchecked {
-            uint256 totalClaimHashes = claimHashesAndTypehashes.length;
-            for (uint256 i = 0; i < totalClaimHashes; ++i) {
-                bytes32[2] calldata claimHashAndTypehash = claimHashesAndTypehashes[i];
-                _register(msg.sender, claimHashAndTypehash[0], claimHashAndTypehash[1], duration);
-            }
-        }
-
-        return true;
-    }
-
-    function _consume(uint256[] calldata nonces) internal returns (bool) {
-        // NOTE: this may not be necessary, consider removing
-        msg.sender.usingAllocatorId().mustHaveARegisteredAllocator();
-
-        unchecked {
-            uint256 i;
-
-            assembly ("memory-safe") {
-                i := nonces.offset
-            }
-
-            uint256 end = i + (nonces.length << 5);
-            uint256 nonce;
-            for (; i < end; i += 0x20) {
-                assembly ("memory-safe") {
-                    nonce := calldataload(i)
-                }
-                nonce.consumeNonceAsAllocator(msg.sender);
-            }
-        }
-
-        return true;
-    }
-
-    function _registerAllocator(address allocator, bytes calldata proof) internal returns (uint96 allocatorId) {
-        allocator = uint256(uint160(allocator)).asSanitizedAddress();
-        if (!allocator.canBeRegistered(proof)) {
-            assembly ("memory-safe") {
-                // revert InvalidRegistrationProof(allocator)
-                mstore(0, 0x4e7f492b)
-                mstore(0x20, allocator)
-                revert(0x1c, 0x24)
-            }
-        }
-
-        allocatorId = allocator.register();
-    }
-
-    function _getLockDetails(uint256 id) internal view returns (address token, address allocator, ResetPeriod resetPeriod, Scope scope) {
-        token = id.toToken();
-        allocator = id.toAllocatorId().toRegisteredAllocator();
-        resetPeriod = id.toResetPeriod();
-        scope = id.toScope();
-    }
-
-    function _hasConsumedAllocatorNonce(uint256 nonce, address allocator) internal view returns (bool) {
-        return allocator.hasConsumedAllocatorNonce(nonce);
-    }
-
-    function _getRegistrationStatus(address sponsor, bytes32 claimHash, bytes32 typehash) internal view returns (uint256 expires) {
-        assembly ("memory-safe") {
-            let m := mload(0x40)
-            mstore(add(m, 0x14), sponsor)
-            mstore(m, _ACTIVE_REGISTRATIONS_SCOPE)
-            mstore(add(m, 0x34), claimHash)
-            mstore(add(m, 0x54), typehash)
-            expires := sload(keccak256(add(m, 0x1c), 0x58))
-        }
     }
 
     function _isPermit2Deployed() internal view returns (bool) {
